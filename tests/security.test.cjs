@@ -22,3 +22,9 @@ test('rejects malformed portfolio containers and text fields', () => {
   for (const value of [null, {}, 'invalid', Array(5001).fill(project)]) assert.throws(() => validatePortfolio(value));
   for (const patch of [{name:'   '},{portfolio:''},{dependency:null},{name:'x'.repeat(251)}]) assert.throws(() => validatePortfolio([{...project,...patch}]));
 });
+
+test('accepts empty portfolios and boundary values', () => {
+  assert.deepEqual(validatePortfolio([]), []);
+  const boundary = {...project,start:23,duration:1,progress:100,ready:100,gate:4,risk:5};
+  assert.deepEqual(validatePortfolio([boundary]), [boundary]);
+});
