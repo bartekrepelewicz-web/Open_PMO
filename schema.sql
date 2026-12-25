@@ -1,0 +1,21 @@
+create table public.workspaces (id uuid primary key default gen_random_uuid(), name text not null, owner_id uuid not null default auth.uid() references auth.users, projects jsonb not null default '[]', revision integer not null default 0);
+create table public.members (workspace_id uuid references public.workspaces on delete cascade, user_id uuid references auth.users on delete cascade, role text not null check(role in ('editor','viewer')), primary key(workspace_id,user_id));
+alter table public.workspaces enable row level security;
+alter table public.members enable row level security;
+create policy member_read on public.members for select to authenticated using (user_id=auth.uid() or exists(select 1 from public.workspaces w where w.id=workspace_id and w.owner_id=auth.uid()));
+-- Avoid recursive policies by using a narrowly scoped security-definer helper.
+drop policy member_read on public.members;
+create function public.workspace_role(wid uuid) returns text language sql stable security definer set search_path='' as $$ select case when w.owner_id=auth.uid() then 'owner' else (select m.role from public.members m where m.workspace_id=w.id and m.user_id=auth.uid()) end from public.workspaces w where w.id=wid $$;
+revoke all on function public.workspace_role(uuid) from public;
+grant execute on function public.workspace_role(uuid) to authenticated;
+create policy workspace_read on public.workspaces for select to authenticated using (public.workspace_role(id) is not null);
+create policy workspace_create on public.workspaces for insert to authenticated with check(owner_id=auth.uid());
+create policy member_read on public.members for select to authenticated using(user_id=auth.uid() or public.workspace_role(workspace_id)='owner');
+create policy member_add on public.members for insert to authenticated with check(public.workspace_role(workspace_id)='owner');
+create policy member_remove on public.members for delete to authenticated using(public.workspace_role(workspace_id)='owner');
+revoke all on public.workspaces, public.members from anon, authenticated;
+grant select, insert on public.workspaces to authenticated;
+grant select, insert, delete on public.members to authenticated;
+create function public.save_projects(wid uuid, expected integer, payload jsonb) returns integer language plpgsql security definer set search_path='' as $$ declare next_rev integer; begin if coalesce(public.workspace_role(wid),'') not in ('owner','editor') then raise exception 'Access denied'; end if; if jsonb_typeof(payload) is distinct from 'array' or octet_length(payload::text)>2000000 then raise exception 'Invalid payload'; end if; update public.workspaces set projects=payload,revision=revision+1 where id=wid and revision=expected returning revision into next_rev; if next_rev is null then raise exception 'Revision conflict: reload first'; end if; return next_rev; end $$;
+revoke all on function public.save_projects(uuid,integer,jsonb) from public;
+grant execute on function public.save_projects(uuid,integer,jsonb) to authenticated;
