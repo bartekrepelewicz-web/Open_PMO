@@ -34,3 +34,7 @@ Run `node --test tests/*.test.cjs` and `node ai-server/test.mjs`. GitHub Actions
 
 ## 1.0 Public Beta
 Open index.html for the product page and app.html for the application. See START-HERE-PL.md. Previous sections describe incremental releases; cloud, AI and billing remain experimental. No production readiness claim.
+
+## Local security regression tests
+
+From the repository root, run `node --test tests/security.test.cjs` with Node.js 20 or newer. These tests require no npm dependencies, API keys, cloud services or paid accounts. They cover portfolio validation and CSV escaping, not browser behavior or cloud authorization. A passing result is not a production security certification.
