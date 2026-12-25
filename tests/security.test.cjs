@@ -17,3 +17,8 @@ test('escapes CSV formulas and quotes', () => {
   for (const value of ['=1+1',' +1','@SUM(A1)','-1','\t=1']) assert.ok(csvSafe(value).startsWith("\"'"));
   assert.equal(csvSafe('a"b'), '"a""b"');
 });
+
+test('rejects malformed portfolio containers and text fields', () => {
+  for (const value of [null, {}, 'invalid', Array(5001).fill(project)]) assert.throws(() => validatePortfolio(value));
+  for (const patch of [{name:'   '},{portfolio:''},{dependency:null},{name:'x'.repeat(251)}]) assert.throws(() => validatePortfolio([{...project,...patch}]));
+});
