@@ -34,3 +34,10 @@ test('rejects non-record projects even with valid fields', () => {
   assert.throws(() => validatePortfolio([Object.assign(function () {}, project)]));
   assert.throws(() => validatePortfolio([null]));
 });
+
+test('escapes fullwidth CSV formula prefixes and control characters', () => {
+  for (const value of ['＝1','＋1','＠SUM(A1)','－1','  ＝1','\uFEFF＋1','\tplain','\rplain','\nplain']) {
+    assert.equal(csvSafe(value), '"\'' + value + '"');
+  }
+  assert.equal(csvSafe('Airport ＝ Phase 1'), '"Airport ＝ Phase 1"');
+});
