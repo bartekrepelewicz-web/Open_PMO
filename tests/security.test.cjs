@@ -28,3 +28,9 @@ test('accepts empty portfolios and boundary values', () => {
   const boundary = {...project,start:23,duration:1,progress:100,ready:100,gate:4,risk:5};
   assert.deepEqual(validatePortfolio([boundary]), [boundary]);
 });
+
+test('rejects non-record projects even with valid fields', () => {
+  assert.throws(() => validatePortfolio([Object.assign([], project)]));
+  assert.throws(() => validatePortfolio([Object.assign(function () {}, project)]));
+  assert.throws(() => validatePortfolio([null]));
+});
