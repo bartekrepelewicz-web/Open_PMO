@@ -41,3 +41,10 @@ test('escapes fullwidth CSV formula prefixes and control characters', () => {
   }
   assert.equal(csvSafe('Airport ＝ Phase 1'), '"Airport ＝ Phase 1"');
 });
+
+test('escapes CSV control characters after whitespace', () => {
+  for (const value of ['  \tplain',' \rplain','\uFEFF\nplain']) {
+    assert.equal(csvSafe(value), '"\'' + value + '"');
+  }
+  assert.equal(csvSafe('  Airport'), '"  Airport"');
+});
