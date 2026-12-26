@@ -1,0 +1,12 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Dependencies and generated output
+node_modules/
+coverage/
+dist/
+*.log
+.DS_Store
